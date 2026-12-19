@@ -1,0 +1,17 @@
+import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
+import { readDB, writeDB } from "@/lib/db";
+import { SESSION_COOKIE } from "@/lib/auth";
+
+export async function POST() {
+  const cookieStore = await cookies();
+  const token = cookieStore.get(SESSION_COOKIE)?.value;
+  if (token) {
+    const db = await readDB();
+    db.sessions = db.sessions.filter((s) => s.token !== token);
+    await writeDB(db);
+  }
+  const res = NextResponse.json({ ok: true });
+  res.cookies.set(SESSION_COOKIE, "", { httpOnly: true, sameSite: "lax", path: "/", maxAge: 0 });
+  return res;
+}
